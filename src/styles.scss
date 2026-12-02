@@ -1,54 +1,95 @@
-/* You can add global styles to this file, and also import other style files */
-*{
-    padding: 0;
-    margin: 0;
-    font-family: 'Yanone Kaffeesatz', sans-serif;
+// Global styles: colour tokens, a light reset and the floating music note.
+// Component styles live next to each component; the shared card frame is styles/_card.scss.
+
+:root {
+  --ink: #556080;
+  --ink-dark: #414a62;
+  --teal: #57abc1;
+  --teal-soft: rgb(107 181 200 / 90%);
+  --night: #1d105a;
+  --hot: #b82f2f;
+  --shadow: -12px 16px 35px 0 rgb(0 0 0 / 60%);
+  --font: 'Yanone Kaffeesatz', 'Arial Narrow', sans-serif;
 }
 
-body{
-    background-color: white;
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
 }
 
-#music-icon-animation{
-    position: absolute;
-    height: 3rem;
-    right: 0;
-    top:25vh;
-    animation: horizontal-linear linear 16s;
-    animation-fill-mode: forwards;
-    animation-iteration-count: infinite;
+body {
+  font-family: var(--font);
+  background: #fff;
+  color: var(--ink);
+  overflow-x: hidden;
 }
 
-@keyframes horizontal-linear {
-
-    12.5% {
-        transform: translateX(calc(-25vw + 3rem)) translateY(1rem) rotate(5deg);
-    }
-
-    25% {
-        transform: translateX(calc(-50vw + 3rem)) translateY(-1rem) rotate(-5deg);
-    }
-
-    37.5% {
-        transform: translateX(calc(-75vw + 3rem)) translateY(1rem) rotate(-10deg);
-
-    }
-
-    50% {
-        transform: translateX(calc(-100vw + 3rem)) translateY(-1rem) rotate(-15deg);
-        opacity: 1;
-    }
-
-    50.001% {
-        transform: translateX(0vw) translateY(0) rotate(0);
-        opacity: 0;
-    }
-
-    100% {
-        transform: translateX(0vw) translateY(0) rotate(0);
-        opacity: 0;
-    }
-
-
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
 }
 
+img {
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 3px solid var(--night);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// The note that drifts across the screen. Only transform and opacity animate.
+#music-icon-animation {
+  position: absolute;
+  top: 25vh;
+  right: 0;
+  height: 3rem;
+  pointer-events: none;
+  animation: drift 16s linear infinite;
+}
+
+@keyframes drift {
+  12.5% {
+    transform: translateX(calc(-25vw + 3rem)) translateY(1rem) rotate(5deg);
+  }
+  25% {
+    transform: translateX(calc(-50vw + 3rem)) translateY(-1rem) rotate(-5deg);
+  }
+  37.5% {
+    transform: translateX(calc(-75vw + 3rem)) translateY(1rem) rotate(-10deg);
+  }
+  50% {
+    transform: translateX(calc(-100vw + 3rem)) translateY(-1rem) rotate(-15deg);
+    opacity: 1;
+  }
+  50.001%,
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #music-icon-animation {
+    display: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

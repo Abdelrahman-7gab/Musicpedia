@@ -1,0 +1,19 @@
+<button
+  class="toggle"
+  type="button"
+  [disabled]="!ready()"
+  [attr.aria-label]="(playing() ? 'Pause' : 'Play') + ' preview' + (label() ? ' of ' + label() : '')"
+  [attr.aria-pressed]="playing()"
+  (click)="toggle()"
+>
+  <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+    <circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="2" />
+    @if (playing()) {
+      <path d="M9 7.5h2v9H9zM13 7.5h2v9h-2z" fill="currentColor" />
+    } @else {
+      <path d="M10 7.5v9l7-4.5z" fill="currentColor" />
+    }
+  </svg>
+</button>
+<div #wave class="wave" [class.failed]="failed()"></div>
+<span class="time" aria-hidden="true">{{ failed() ? '–:––' : time() }}</span>

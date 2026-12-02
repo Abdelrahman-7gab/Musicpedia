@@ -1,0 +1,30 @@
+@use 'card';
+
+@include card.frame;
+
+// Track covers are round, like a record.
+.artwork-link {
+  max-width: 264px;
+}
+
+.artwork {
+  margin-bottom: 0;
+  border-radius: 50%;
+  filter: drop-shadow(-3px 2px 10px #222);
+}
+
+.explicit {
+  flex: none;
+  padding: 0 3px;
+  border: 2px solid #000;
+  font-size: 1rem;
+  line-height: 1.2;
+  text-decoration: none;
+  color: #d00;
+}
+
+@media (max-width: 760px) {
+  .artwork-link {
+    width: 160px;
+  }
+}

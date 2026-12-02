@@ -1,0 +1,32 @@
+@let t = track();
+<span class="eyebrow">Album</span>
+<a class="heading clamp" routerLink="/album" [queryParams]="{ id: t.album.id, type: 'album' }">
+  {{ t.album.title }}
+</a>
+
+<a class="artwork-link" routerLink="/track" [queryParams]="{ id: t.id, type: 'track' }" tabindex="-1" aria-hidden="true">
+  <img
+    class="artwork"
+    [src]="t.artwork.small"
+    [srcset]="t.artwork.small + ' 1x, ' + t.artwork.large + ' 2x'"
+    width="264"
+    height="264"
+    alt=""
+    loading="lazy"
+  />
+</a>
+
+<a class="title" routerLink="/track" [queryParams]="{ id: t.id, type: 'track' }">
+  <span class="clamp">{{ t.shortTitle }}</span>
+  @if (t.explicit) {
+    <abbr class="explicit" title="Explicit lyrics">E</abbr>
+  }
+</a>
+
+@if (t.previewUrl) {
+  <app-audio-preview [src]="t.previewUrl" [label]="t.title" (playingChange)="playing.set($event)" />
+}
+
+<p class="byline">
+  by <a routerLink="/artist" [queryParams]="{ id: t.artist.id, type: 'artist' }">{{ t.artist.name }}</a>
+</p>

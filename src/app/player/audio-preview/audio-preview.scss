@@ -1,0 +1,46 @@
+:host {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  column-gap: 6px;
+  box-sizing: border-box;
+  width: 13.5rem;
+  height: 35px;
+  padding: 0 8px 0 4px;
+  border: 2px solid var(--night);
+  border-radius: 21px;
+  font-size: 1.4rem;
+  color: #fff;
+  background: var(--teal);
+}
+
+.toggle {
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  color: #fff;
+  background: transparent;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+}
+
+.wave {
+  min-width: 0;
+  height: 24px;
+
+  &.failed {
+    border-top: 2px dashed rgb(255 255 255 / 60%);
+    height: 0;
+  }
+}
+
+.time {
+  min-width: 2.2rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

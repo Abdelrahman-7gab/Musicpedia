@@ -1,0 +1,27 @@
+<form class="bar" role="search" (submit)="submit($event)">
+  <label class="visually-hidden" [for]="id">Search</label>
+  <input
+    class="query"
+    type="search"
+    name="q"
+    maxlength="200"
+    autocomplete="off"
+    [id]="id"
+    [value]="query()"
+    [placeholder]="placeholder(kind())"
+    (input)="onQuery($event)"
+  />
+
+  <label class="visually-hidden" [for]="id + '-kind'">Search for</label>
+  <select class="kind" name="t" [id]="id + '-kind'" (change)="onKind($event)">
+    @for (option of kinds; track option) {
+      <option [value]="option" [selected]="option === kind()">
+        {{ option.charAt(0).toUpperCase() + option.slice(1) }}
+      </option>
+    }
+  </select>
+
+  <button class="go" type="submit" aria-label="Search">
+    <img src="assets/search-icon.svg" width="40" height="40" alt="" />
+  </button>
+</form>
