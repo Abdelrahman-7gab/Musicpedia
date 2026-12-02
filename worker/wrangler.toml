@@ -1,0 +1,10 @@
+# Musicpedia API. Deploy from this folder with `npx wrangler deploy`.
+# Secrets are kept by Cloudflare, not here: `npx wrangler secret put GENIUS_ACCESS_TOKEN`
+# and `npx wrangler secret put LYRICS_SESSION_SECRET`.
+name = "deezer-proxy"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+DEEZER_API = "https://api.deezer.com"

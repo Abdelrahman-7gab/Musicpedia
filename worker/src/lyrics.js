@@ -1,4 +1,7 @@
-import { parseHTML } from 'linkedom';
+import { parseHTML } from 'linkedom/worker';
+import { json, text } from './http.js';
+
+const MAX_FIELD_LENGTH = 200;
 
 const GENIUS_PAGE_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (compatible; Cloudflare Worker)'
@@ -73,9 +76,15 @@ const pickBestHit = (hits, artist, title) => {
   return rankedHits[0]?.result ?? null;
 };
 
-const absolutizeGeniusUrl = (path) => {
-  if (!path) return null;
-  return path.startsWith('http') ? path : `https://genius.com${path}`;
+// Only pages on genius.com are ever fetched, whatever a search result or page link says.
+const toGeniusUrl = (href) => {
+  if (!href) return null;
+  try {
+    const url = new URL(href, 'https://genius.com');
+    return url.protocol === 'https:' && url.hostname === 'genius.com' ? url.toString() : null;
+  } catch {
+    return null;
+  }
 };
 
 const resolveSongUrl = async (songUrl) => {
@@ -92,7 +101,7 @@ const resolveSongUrl = async (songUrl) => {
   const { document } = parseHTML(albumHtml);
   const firstSongLink = document.querySelector('a[href*="-lyrics"]')?.getAttribute('href');
 
-  return absolutizeGeniusUrl(firstSongLink) ?? songUrl;
+  return toGeniusUrl(firstSongLink) ?? songUrl;
 };
 
 const extractLyricsFromHtml = (html) => {
@@ -131,75 +140,44 @@ const extractLyricsFromHtml = (html) => {
   return cleanLyrics(clone.textContent ?? '');
 };
 
-export async function handleLyrics(request, env, corsHeaders = {}) {
-  const url = new URL(request.url);
-  const artist = url.searchParams.get('artist');
-  const title = url.searchParams.get('title');
+export async function handleLyrics(url, env) {
+  const artist = url.searchParams.get('artist')?.trim() ?? '';
+  const title = url.searchParams.get('title')?.trim() ?? '';
+  const noStore = { 'Cache-Control': 'private, no-store' };
 
-  try {
-    if (!artist || !title) {
-      return new Response('Missing parameters', {
-        status: 400,
-        headers: corsHeaders
-      });
-    }
-
-    const searchUrl = `https://api.genius.com/search?q=${encodeURIComponent(artist)}+${encodeURIComponent(title)}`;
-    const searchRes = await fetch(searchUrl, {
-      headers: { Authorization: `Bearer ${env.GENIUS_ACCESS_TOKEN}` }
-    });
-
-    if (!searchRes.ok) {
-      throw new Error('Genius API search failed');
-    }
-
-    const { response: { hits = [] } = {} } = await searchRes.json();
-    if (!hits.length) {
-      return new Response('Not found', { status: 404, headers: corsHeaders });
-    }
-
-    const songHits = hits.filter((hit) => hit?.type === 'song' || hit?.result?.lyrics_state);
-    const bestHit = pickBestHit(songHits.length ? songHits : hits, artist, title);
-
-    if (!bestHit?.url) {
-      return new Response('Not found', { status: 404, headers: corsHeaders });
-    }
-
-    const songUrl = await resolveSongUrl(bestHit.url);
-    const lyricsRes = await fetch(songUrl, {
-      headers: GENIUS_PAGE_HEADERS
-    });
-
-    if (!lyricsRes.ok) {
-      throw new Error('Genius lyrics page fetch failed');
-    }
-
-    const html = await lyricsRes.text();
-    const cleanedLyrics = extractLyricsFromHtml(html);
-
-    if (!cleanedLyrics) {
-      return new Response('Lyrics format changed', {
-        status: 500,
-        headers: corsHeaders
-      });
-    }
-
-    return Response.json(cleanedLyrics, {
-      headers: {
-        'content-type': 'application/json;charset=UTF-8',
-        ...corsHeaders
-      }
-    });
-  } catch (error) {
-    console.error(`Lyrics error: ${error.message}`, {
-      url: request.url,
-      artist,
-      title
-    });
-
-    return new Response(error.message, {
-      status: 500,
-      headers: corsHeaders
-    });
+  if (!artist || !title || artist.length > MAX_FIELD_LENGTH || title.length > MAX_FIELD_LENGTH) {
+    return text('Missing or invalid artist/title', 400, noStore);
   }
+
+  const searchUrl = new URL('https://api.genius.com/search');
+  searchUrl.searchParams.set('q', `${artist} ${title}`);
+  const searchRes = await fetch(searchUrl, {
+    headers: { Authorization: `Bearer ${env.GENIUS_ACCESS_TOKEN}` }
+  });
+  if (!searchRes.ok) {
+    throw new Error(`Genius search answered ${searchRes.status}`);
+  }
+
+  const { response: { hits = [] } = {} } = await searchRes.json();
+  const songHits = hits.filter((hit) => hit?.type === 'song' || hit?.result?.lyrics_state);
+  const bestHit = pickBestHit(songHits.length ? songHits : hits, artist, title);
+  const bestUrl = toGeniusUrl(bestHit?.url);
+
+  if (!bestUrl) {
+    return text('Not found', 404, noStore);
+  }
+
+  const songUrl = await resolveSongUrl(bestUrl);
+  const lyricsRes = await fetch(songUrl, { headers: GENIUS_PAGE_HEADERS });
+  if (!lyricsRes.ok) {
+    throw new Error(`Genius page answered ${lyricsRes.status}`);
+  }
+
+  const lyrics = extractLyricsFromHtml(await lyricsRes.text());
+  if (!lyrics) {
+    console.error('Lyrics not found in the Genius page', { songUrl });
+    return text('Lyrics not found', 404, noStore);
+  }
+
+  return json(lyrics, 200, noStore);
 }
