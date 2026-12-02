@@ -57,6 +57,7 @@ img {
   top: 25vh;
   right: 0;
   height: 3rem;
+  width: auto; // keep the image's shape; the width attribute is only for layout
   pointer-events: none;
   animation: drift 16s linear infinite;
 }
